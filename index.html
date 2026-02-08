@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Reality Chat</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg-dark: #070b14;
+            --surface: #121826;
+            --surface-light: #1e293b;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --accent: #10b981;
+            --danger: #ef4444;
+            --transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            width: 100vw;
+        }
+
+        #auth-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9000;
+            background: var(--bg-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 400px;
+            background: var(--surface);
+            padding: 40px 30px;
+            border-radius: 28px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: slideUp 0.6s ease;
+            border: 1px solid rgba(255,255,255,0.03);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .auth-input-group { margin-bottom: 20px; }
+        .auth-input-group label { display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 8px; font-weight: 600; }
+        .auth-input-group input { width: 100%; padding: 15px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 14px; color: white; outline: none; transition: var(--transition); }
+        .auth-input-group input:focus { border-color: var(--primary); background: rgba(99,102,241,0.05); }
+
+        .auth-btn { width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 14px; font-weight: 700; cursor: pointer; transition: var(--transition); box-shadow: 0 10px 20px rgba(99,102,241,0.2); }
+        .auth-btn:active { transform: scale(0.98); }
+
+        #app-screen { display: none; flex-direction: column; height: 100vh; position: relative; z-index: 100; }
+        .app-header { padding: 20px 25px; background: var(--surface); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .content-area { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 100px; }
+
+        .chat-card { background: var(--surface); padding: 16px; border-radius: 20px; display: flex; align-items: center; gap: 15px; margin-bottom: 12px; cursor: pointer; border: 1px solid transparent; transition: var(--transition); }
+        .chat-card:hover { background: var(--surface-light); border-color: rgba(255,255,255,0.05); }
+
+        .avatar { width: 50px; height: 50px; border-radius: 15px; background: linear-gradient(135deg, var(--primary), #4f46e5); display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; }
+
+        #active-chat-view { position: fixed; inset: 0; background: var(--bg-dark); z-index: 9500; display: none; flex-direction: column; animation: slideRight 0.4s ease; }
+        @keyframes slideRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+        .msg-container { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+        .msg-bubble { max-width: 80%; padding: 12px 16px; border-radius: 18px; font-size: 0.9rem; line-height: 1.4; }
+        .msg-sent { align-self: flex-end; background: var(--primary); border-bottom-right-radius: 4px; }
+        .msg-received { align-self: flex-start; background: var(--surface); border-bottom-left-radius: 4px; }
+
+        .chat-input-bar { padding: 15px 20px 35px; background: var(--surface); display: flex; align-items: center; gap: 12px; }
+        .input-box { flex: 1; background: var(--bg-dark); border: none; padding: 12px 15px; border-radius: 12px; color: white; outline: none; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 80px; background: rgba(18, 24, 38, 0.95); backdrop-filter: blur(10px); display: flex; justify-content: space-around; align-items: center; border-top: 1px solid rgba(255,255,255,0.05); }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-dim); font-size: 0.7rem; cursor: pointer; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item i { font-size: 1.4rem; margin-bottom: 4px; }
+
+        .x-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 10000; display: none; align-items: center; justify-content: center; padding: 20px; }
+        .x-modal { background: var(--surface); width: 100%; max-width: 350px; padding: 30px; border-radius: 28px; text-align: center; border: 1px solid rgba(255,255,255,0.05); }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen">
+        <div class="auth-card" id="login-form">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <i class="fa-solid fa-shield-halved" style="font-size: 3rem; color: var(--primary);"></i>
+                <h2 style="margin-top: 10px;">Account is Ready</h2>
+            </div>
+            <div class="auth-input-group">
+                <label>User Identity</label>
+                <input type="text" id="login-user" placeholder="Enter username">
+            </div>
+            <div class="auth-input-group">
+                <label>Security Key</label>
+                <input type="password" id="login-pass" placeholder="••••••••">
+            </div>
+            <button class="auth-btn" onclick="handleLogin()">Authorize Access</button>
+            <p style="text-align:center; margin-top:20px; font-size:0.8rem; color:var(--text-dim)">
+                Unregistered? <span onclick="toggleAuth()" style="color:var(--primary); cursor:pointer; font-weight:700;">Create One</span>
+            </p>
+        </div>
+
+        <div class="auth-card hidden" id="register-form">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <i class="fa-solid fa-user-plus" style="font-size: 3rem; color: var(--accent);"></i>
+                <h2 style="margin-top: 10px;">New Identity</h2>
+            </div>
+            <div class="auth-input-group">
+                <label>Identify As</label>
+                <input type="text" id="reg-user" placeholder="Choose username">
+            </div>
+            <div class="auth-input-group">
+                <label>Set Passkey</label>
+                <input type="password" id="reg-pass" placeholder="Create password">
+            </div>
+            <button class="auth-btn" style="background: var(--accent);" onclick="handleRegister()">Establish</button>
+            <p style="text-align:center; margin-top:20px; font-size:0.8rem; color:var(--text-dim)">
+                Active? <span onclick="toggleAuth()" style="color:var(--primary); cursor:pointer; font-weight:700;">Login</span>
+            </p>
+        </div>
+    </div>
+
+    <div id="app-screen">
+        <header class="app-header">
+            <h2 id="view-title">Network</h2>
+            <div id="user-avatar" class="avatar" style="width:35px; height:35px; font-size:0.8rem;">U</div>
+        </header>
+        <div class="content-area" id="main-content"></div>
+        <nav class="bottom-nav">
+            <div class="nav-item active" onclick="changeTab('chats', this)">
+                <i class="fa-solid fa-comment-dots"></i>
+                <span>CHATS</span>
+            </div>
+            <div class="nav-item" onclick="changeTab('groups', this)">
+                <i class="fa-solid fa-layer-group"></i>
+                <span>GROUPS</span>
+            </div>
+            <div class="nav-item" onclick="openCreateGroupModal()">
+                <i class="fa-solid fa-circle-plus"></i>
+                <span>NEW</span>
+            </div>
+            <div class="nav-item" onclick="changeTab('settings', this)">
+                <i class="fa-solid fa-user-gear"></i>
+                <span>ACCOUNT</span>
+            </div>
+        </nav>
+    </div>
+
+    <div id="active-chat-view">
+        <header class="app-header">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <i class="fa-solid fa-chevron-left" onclick="closeChat()"></i>
+                <div class="avatar" id="active-avatar" style="width:35px; height:35px; font-size:0.8rem;">G</div>
+                <h3 id="active-name">Chat</h3>
+            </div>
+        </header>
+        <div class="msg-container" id="msg-render"></div>
+        <div class="chat-input-bar">
+            <input type="text" id="chat-input" class="input-box" placeholder="Transmission..." onkeypress="if(event.key==='Enter') sendMessage()">
+            <i class="fa-solid fa-paper-plane" style="color:var(--primary);" onclick="sendMessage()"></i>
+        </div>
+    </div>
+
+    <div class="x-modal-overlay" id="x-modal">
+        <div class="x-modal">
+            <i id="modal-icon" class="fa-solid fa-circle-info" style="font-size:3rem; margin-bottom:15px;"></i>
+            <h3 id="modal-title">System</h3>
+            <p id="modal-desc" style="margin: 15px 0 25px; color:var(--text-dim); font-size:0.9rem;"></p>
+            <div id="modal-input-area" class="hidden">
+                <input type="text" id="modal-input" class="input-box" style="width:100%; border:1px solid rgba(255,255,255,0.1); margin-bottom:20px;">
+            </div>
+            <button class="auth-btn" id="modal-btn">Confirm</button>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEYS = { USERS: 'xc_users', SESSION: 'xc_session', CHATS: 'xc_chats' };
+        let users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS)) || [];
+        let loggedInUser = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSION)) || null;
+        let activeChatId = null;
+        let chats = JSON.parse(localStorage.getItem(STORAGE_KEYS.CHATS)) || [
+            { id: 'global', name: 'Global Network', type: 'group', messages: [] }
+        ];
+
+        function showXModal(title, desc, icon = 'fa-circle-info', color = '#6366f1', isInput = false, callback = null) {
+            const modal = document.getElementById('x-modal');
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-desc').innerText = desc;
+            const iconEl = document.getElementById('modal-icon');
+            iconEl.className = `fa-solid ${icon}`;
+            iconEl.style.color = color;
+            
+            const inputArea = document.getElementById('modal-input-area');
+            const inputField = document.getElementById('modal-input');
+            inputField.value = '';
+            isInput ? inputArea.classList.remove('hidden') : inputArea.classList.add('hidden');
+
+            const btn = document.getElementById('modal-btn');
+            btn.onclick = () => {
+                modal.style.display = 'none';
+                if(callback) callback(isInput ? inputField.value : true);
+            };
+            modal.style.display = 'flex';
+        }
+
+        function toggleAuth() {
+            document.getElementById('login-form').classList.toggle('hidden');
+            document.getElementById('register-form').classList.toggle('hidden');
+        }
+
+        function handleRegister() {
+            const u = document.getElementById('reg-user').value.trim();
+            const p = document.getElementById('reg-pass').value.trim();
+            if(!u || !p) return showXModal('Alert', 'Fields required', 'fa-triangle-exclamation', '#ef4444');
+            if(users.find(x => x.username === u)) return showXModal('Error', 'Identity exists', 'fa-user-slash', '#ef4444');
+            
+            users.push({username: u, password: p});
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+            showXModal('Success', 'Identity Established', 'fa-circle-check', '#10b981', false, () => toggleAuth());
+        }
+
+        function handleLogin() {
+            const u = document.getElementById('login-user').value.trim();
+            const p = document.getElementById('login-pass').value.trim();
+            const user = users.find(x => x.username === u && x.password === p);
+            if(user) {
+                loggedInUser = user;
+                localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(user));
+                initApp();
+            } else {
+                showXModal('Access Denied', 'Invalid credentials', 'fa-lock', '#ef4444');
+            }
+        }
+
+        function initApp() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-screen').style.display = 'flex';
+            document.getElementById('user-avatar').innerText = loggedInUser.username[0].toUpperCase();
+            renderList('chats');
+        }
+
+        function renderList(type) {
+            const container = document.getElementById('main-content');
+            container.innerHTML = '';
+            const list = type === 'chats' ? chats.filter(c => c.type === 'private' || c.id === 'global') : chats.filter(c => c.type === 'group');
+            
+            list.forEach(chat => {
+                const lastMsg = chat.messages.length > 0 ? chat.messages[chat.messages.length - 1].text : 'No data packets';
+                container.innerHTML += `
+                    <div class="chat-card" onclick="openChat('${chat.id}')">
+                        <div class="avatar">${chat.name[0]}</div>
+                        <div class="chat-info">
+                            <h4>${chat.name}</h4>
+                            <p>${lastMsg}</p>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function changeTab(view, el) {
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById('view-title').innerText = view.toUpperCase();
+            if(view === 'settings') {
+                document.getElementById('main-content').innerHTML = `
+                    <div style="background:var(--surface); padding:30px; border-radius:24px; text-align:center;">
+                        <div class="avatar" style="width:80px; height:80px; margin:0 auto 15px; font-size:2rem;">${loggedInUser.username[0]}</div>
+                        <h3>${loggedInUser.username}</h3>
+                        <p style="color:var(--text-dim); margin-bottom:20px;">Reality Authorized</p>
+                        <button class="auth-btn" style="background:var(--danger);" onclick="logout()">LOG OUT</button>
+                    </div>`;
+            } else { renderList(view); }
+        }
+
+        function openChat(id) {
+            activeChatId = id;
+            const chat = chats.find(c => c.id === id);
+            document.getElementById('active-name').innerText = chat.name;
+            document.getElementById('active-avatar').innerText = chat.name[0];
+            document.getElementById('active-chat-view').style.display = 'flex';
+            renderMessages();
+        }
+
+        function closeChat() { document.getElementById('active-chat-view').style.display = 'none'; }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            if(!input.value.trim()) return;
+            const chat = chats.find(c => c.id === activeChatId);
+            chat.messages.push({ sender: loggedInUser.username, text: input.value });
+            input.value = '';
+            localStorage.setItem(STORAGE_KEYS.CHATS, JSON.stringify(chats));
+            renderMessages();
+        }
+
+        function renderMessages() {
+            const container = document.getElementById('msg-render');
+            container.innerHTML = '';
+            const chat = chats.find(c => c.id === activeChatId);
+            chat.messages.forEach(m => {
+                const isOwn = m.sender === loggedInUser.username;
+                container.innerHTML += `
+                    <div class="msg-bubble ${isOwn ? 'msg-sent' : 'msg-received'}">
+                        <div style="font-size:0.85rem; color:#22d3ee; margin-bottom:5px;">${m.sender}</div>
+                        ${m.text}
+                    </div>`;
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function openCreateGroupModal() {
+            showXModal('New Sector', 'Enter sector name:', 'fa-layer-group', '#6366f1', true, (val) => {
+                if(val && val.trim()) {
+                    chats.push({ id: 'grp_'+Date.now(), name: val.trim(), type: 'group', messages: [] });
+                    localStorage.setItem(STORAGE_KEYS.CHATS, JSON.stringify(chats));
+                    renderList('groups');
+                }
+            });
+        }
+
+        function logout() { localStorage.removeItem(STORAGE_KEYS.SESSION); location.reload(); }
+
+        window.onload = () => { if(loggedInUser) initApp(); };
+    </script>
+</body>
+</html>
